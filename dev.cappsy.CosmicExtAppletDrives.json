@@ -15,6 +15,7 @@
     "--talk-name=org.freedesktop.Flatpak",
     "--filesystem=xdg-config/cosmic:rw",
     "--filesystem=host",
+    "--filesystem=xdg-run/gvfs",
     "--share=ipc",
     "--share=network",
     "--talk-name=org.gtk.vfs.Daemon",

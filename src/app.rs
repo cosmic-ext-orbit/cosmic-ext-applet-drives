@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-use crate::config::Config;
 use crate::fl;
 use crate::monitor::DriveMonitor;
-use cosmic::cosmic_config::{self, CosmicConfigEntry};
 use cosmic::iced::Length;
 use cosmic::iced::futures::SinkExt;
 use cosmic::iced::{Limits, Subscription, stream, window::Id};
 use cosmic::prelude::*;
 use cosmic::widget;
 use cosmic::widget::{column, row};
-use cosmic_ext_applet_drives::{AppletMount, AppletMountType, get_all_devices, run_command};
-use gio::VolumeMonitor;
+use cosmic_ext_applet_drives::{
+    AppletMount, get_all_devices, open_path, send_notification, unmount,
+};
 use std::any::TypeId;
+use std::borrow::Cow;
+use std::collections::HashSet;
 use std::future::pending;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
@@ -23,24 +24,24 @@ struct EventReceiver(Arc<Mutex<tokio::sync::mpsc::UnboundedReceiver<()>>>);
 
 impl Hash for EventReceiver {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        TypeId::of::<VolumeMonitor>().hash(state);
+        TypeId::of::<DriveMonitor>().hash(state);
     }
 }
 
 pub struct AppModel {
     core: cosmic::Core,
     popup: Option<Id>,
-    config: Config,
     appletmounts: Vec<AppletMount>,
     monitor: DriveMonitor,
+    unmounting: HashSet<String>,
 }
 
 #[derive(Debug, Clone)]
 pub enum Message {
     TogglePopup,
     PopupClosed(Id),
-    UpdateConfig(Config),
-    Unmount(usize),
+    Unmount(String),
+    UnmountFinished(String),
     Open(Option<String>),
     RefreshMounts,
 }
@@ -65,15 +66,10 @@ impl cosmic::Application for AppModel {
     ) -> (Self, Task<cosmic::Action<Self::Message>>) {
         let app = AppModel {
             core,
-            config: cosmic_config::Config::new(Self::APP_ID, Config::VERSION)
-                .map(|context| match Config::get_entry(&context) {
-                    Ok(config) => config,
-                    Err((_errors, config)) => config,
-                })
-                .unwrap_or_default(),
             appletmounts: get_all_devices().unwrap_or_default(),
             monitor: DriveMonitor::new(),
             popup: None,
+            unmounting: HashSet::new(),
         };
 
         (app, Task::none())
@@ -92,35 +88,56 @@ impl cosmic::Application for AppModel {
     }
 
     fn view_window(&self, _id: Id) -> Element<'_, Self::Message> {
-        let mut content_list = widget::column(vec![]).padding(8).spacing(0);
+        let spacing = cosmic::theme::active().cosmic().spacing;
+        let mut content_list = widget::column(vec![])
+            .padding([
+                spacing.space_xs,
+                spacing.space_s,
+                spacing.space_s,
+                spacing.space_s,
+            ])
+            .spacing(0)
+            .width(Length::Fill)
+            .push(widget::container(row!(
+                widget::Space::new().width(Length::Fill),
+                widget::button::icon(widget::icon::from_name("list-add-symbolic"))
+                    .on_press(Message::Open(None)),
+            )));
+
         if self.appletmounts.is_empty() {
-            content_list = content_list.push(row!(
-                column!(
-                    widget::button::text(fl!("no-devices-mounted")).on_press(Message::Open(None))
-                )
-                .width(Length::Fill)
-            ));
+            content_list = content_list
+                .push(widget::Space::new().height(spacing.space_xs))
+                .push(widget::text::heading(fl!("no-devices-mounted")));
         } else {
+            let mut mounts_list = column!().spacing(0).width(Length::Fill);
             for entry in &self.appletmounts {
-                content_list = content_list.push(row!(
-                    column!(widget::icon::from_name(match entry.device_type() {
-                        AppletMountType::USB => "drive-harddisk-usb-symbolic",
-                        AppletMountType::Network => "network-workgroup-symbolic",
-                    }))
-                    .padding([7, 5]),
-                    column!(
-                        widget::button::text(entry.label())
-                            .on_press(Message::Open(entry.path()))
-                            .width(Length::Fill)
-                            .padding(5),
-                    )
-                    .width(Length::Fill),
-                    column!(
-                        widget::button::icon(widget::icon::from_name("media-eject-symbolic"))
-                            .on_press(Message::Unmount(entry.idx()))
-                    )
-                ));
+                mounts_list = mounts_list
+                    .push(widget::Space::new().height(spacing.space_xs))
+                    .push(
+                        widget::container(
+                            row!(
+                                mount_icon(entry),
+                                widget::button::custom(
+                                    widget::text::heading(entry.label.as_str()).width(Length::Fill)
+                                )
+                                .on_press(Message::Open(Some(entry.path.clone())))
+                                .class(cosmic::theme::Button::Text)
+                                .width(Length::Fill)
+                                .padding([spacing.space_xxxs, spacing.space_xxs]),
+                                eject_button(entry, &self.unmounting),
+                            )
+                            .spacing(spacing.space_xxs)
+                            .align_y(cosmic::iced::Alignment::Center),
+                        )
+                        .class(cosmic::theme::Container::Card)
+                        .padding([spacing.space_xxs, spacing.space_xs]),
+                    );
             }
+            content_list = content_list.push(
+                widget::scrollable(mounts_list)
+                    .spacing(spacing.space_xxs)
+                    .width(Length::Fill),
+            );
         }
 
         self.core.applet.popup_container(content_list).into()
@@ -128,36 +145,51 @@ impl cosmic::Application for AppModel {
 
     fn subscription(&self) -> Subscription<Self::Message> {
         let event_rx = EventReceiver(self.monitor.event_rx.clone());
-        Subscription::batch(vec![
-            self.core()
-                .watch_config::<Config>(Self::APP_ID)
-                .map(|update| Message::UpdateConfig(update.config)),
-            Subscription::run_with(event_rx, |event_rx| {
-                let event_rx = event_rx.clone();
-                stream::channel(
-                    1,
-                    |mut output: cosmic::iced::futures::channel::mpsc::Sender<Message>| async move {
-                        while let Some(()) = event_rx.0.lock().await.recv().await {
-                            let _ = output.send(Message::RefreshMounts).await;
-                        }
-                        pending::<()>().await;
-                        unreachable!()
-                    },
-                )
-            }),
-        ])
+        Subscription::run_with(event_rx, |event_rx| {
+            let event_rx = event_rx.clone();
+            stream::channel(
+                1,
+                |mut output: cosmic::iced::futures::channel::mpsc::Sender<Message>| async move {
+                    while let Some(()) = event_rx.0.lock().await.recv().await {
+                        let _ = output.send(Message::RefreshMounts).await;
+                    }
+                    pending::<()>().await;
+                    unreachable!()
+                },
+            )
+        })
     }
 
     fn update(&mut self, message: Self::Message) -> Task<cosmic::Action<Self::Message>> {
         match message {
-            Message::UpdateConfig(config) => {
-                self.config = config;
+            Message::Unmount(mountpoint) => {
+                if !self.unmounting.insert(mountpoint.clone()) {
+                    return Task::none();
+                }
+                let (done_tx, done_rx) = cosmic::iced::futures::channel::oneshot::channel();
+                let target = mountpoint.clone();
+                std::thread::spawn(move || {
+                    if let Err(err) = unmount(&target) {
+                        eprintln!("Error unmounting {target}: {err}");
+                        send_notification(&fl!("unmount-failed"), &err);
+                    }
+                    let _ = done_tx.send(());
+                });
+                return Task::perform(
+                    async move {
+                        let _ = done_rx.await;
+                        mountpoint
+                    },
+                    Message::UnmountFinished,
+                )
+                .map(cosmic::Action::App);
             }
-            Message::Unmount(idx) => {
-                self.monitor.unmount(idx);
+            Message::UnmountFinished(mountpoint) => {
+                self.unmounting.remove(&mountpoint);
+                self.appletmounts = get_all_devices().unwrap_or_default();
             }
             Message::Open(mountpoint) => {
-                run_command("cosmic-files", &mountpoint.unwrap_or_default());
+                open_path(mountpoint.as_deref());
             }
             Message::RefreshMounts => {
                 self.appletmounts = get_all_devices().unwrap_or_default();
@@ -200,5 +232,26 @@ impl cosmic::Application for AppModel {
 
     fn style(&self) -> Option<cosmic::iced::theme::Style> {
         Some(cosmic::applet::style())
+    }
+}
+
+fn mount_icon(entry: &AppletMount) -> widget::icon::Named {
+    let names = entry.icon;
+    let fallbacks = names[1..].iter().map(|name| Cow::Borrowed(*name)).collect();
+    widget::icon::from_name(names[0]).fallback(Some(widget::icon::IconFallback::Names(fallbacks)))
+}
+
+fn eject_button<'a>(entry: &AppletMount, unmounting: &HashSet<String>) -> Element<'a, Message> {
+    let mountpoint = entry.path.clone();
+    if unmounting.contains(&mountpoint) {
+        widget::button::custom(widget::progress_bar::indeterminate_circular().size(15.0))
+            .class(cosmic::theme::Button::Icon)
+            .padding(cosmic::theme::active().cosmic().space_xxs())
+            .into()
+    } else {
+        widget::button::icon(widget::icon::from_name("media-eject-symbolic"))
+            .icon_size(15)
+            .on_press(Message::Unmount(mountpoint))
+            .into()
     }
 }
