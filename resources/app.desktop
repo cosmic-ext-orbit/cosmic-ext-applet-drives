@@ -10,7 +10,6 @@ NotShowIn=COSMIC
 Icon=dev.cappsy.CosmicExtAppletDrives-symbolic
 Categories=COSMIC;Utility;
 Keywords=Drives;USB;Mount;Unmount;
-MimeType=inode/directory;
 NoDisplay=true
 X-CosmicApplet=true
 X-CosmicHoverPopup=Auto
