@@ -1,19 +1,20 @@
 # Removable Drives Applet (for the COSMIC™ Desktop)
 
-An applet for the COSMIC™ desktop to manage your drives. This is in very early stages but is functional as it stands.
+An applet for the COSMIC™ desktop to manage your drives. It's functional but still early in development.
 
 ### What we have
 
-- List of all mounted drives (removable USB and internal drives mounted by the user)
-- Click the drive to open the mount in COSMIC Files
-- Click the unmount button to unmount the drive before removable
-  
+- List of mounted drives, including removable USB drives and network shares (SMB, FTP and other GVfs mounts)
+- Click a drive to open it in your default file manager
+- Click the eject button to unmount and power off a drive
+- Click "Open file manager..." to open your file manager and mount something
+- Notifications when unmounting fails
+
 ### Possible future additions
 
-- Network mounts
-- Possibly notifications for unmounting, errors, and a bossy warning about removing a drive before unmounting (with the option to disable, of course)
-- More robust unmounting process (currently it's just running the umount command and hoping the user has permission to do so)
-- Use your default file browser when opening the drive, rather than forcing COSMIC Files
+- Optional warning when removing a drive that hasn't been unmounted
+- More optional notifications for successful actions like unmouns
+- Optional auto-mounting managed by the applet
 
 ## Flatpak installation
 
