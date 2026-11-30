@@ -2,10 +2,12 @@
 
 use crate::fl;
 use crate::monitor::DriveMonitor;
+use cosmic::applet::{menu_button, padded_control};
 use cosmic::iced::Length;
 use cosmic::iced::futures::SinkExt;
 use cosmic::iced::{Limits, Subscription, stream, window::Id};
 use cosmic::prelude::*;
+use cosmic::surface::action::LiveSettings;
 use cosmic::widget;
 use cosmic::widget::{column, row};
 use cosmic_ext_applet_drives::{
@@ -90,24 +92,15 @@ impl cosmic::Application for AppModel {
     fn view_window(&self, _id: Id) -> Element<'_, Self::Message> {
         let spacing = cosmic::theme::active().cosmic().spacing;
         let mut content_list = widget::column(vec![])
-            .padding([
-                spacing.space_xs,
-                spacing.space_s,
-                spacing.space_s,
-                spacing.space_s,
-            ])
+            .padding([spacing.space_xs, 0])
             .spacing(0)
-            .width(Length::Fill)
-            .push(widget::container(row!(
-                widget::Space::new().width(Length::Fill),
-                widget::button::icon(widget::icon::from_name("list-add-symbolic"))
-                    .on_press(Message::Open(None)),
-            )));
+            .width(Length::Fill);
 
         if self.appletmounts.is_empty() {
-            content_list = content_list
-                .push(widget::Space::new().height(spacing.space_xs))
-                .push(widget::text::heading(fl!("no-devices-mounted")));
+            content_list = content_list.push(
+                widget::container(widget::text::heading(fl!("no-devices-mounted")))
+                    .padding([spacing.space_xs, spacing.space_s]),
+            );
         } else {
             let mut mounts_list = column!().spacing(0).width(Length::Fill);
             for entry in &self.appletmounts {
@@ -134,11 +127,24 @@ impl cosmic::Application for AppModel {
                     );
             }
             content_list = content_list.push(
-                widget::scrollable(mounts_list)
-                    .spacing(spacing.space_xxs)
-                    .width(Length::Fill),
+                widget::container(
+                    widget::scrollable(mounts_list)
+                        .spacing(spacing.space_xxs)
+                        .width(Length::Fill),
+                )
+                .padding([0, spacing.space_s]),
             );
         }
+
+        content_list = content_list
+            .push(
+                padded_control(widget::divider::horizontal::default())
+                    .padding([spacing.space_xxs, spacing.space_s]),
+            )
+            .push(
+                menu_button(widget::text::body(fl!("open-file-manager")))
+                    .on_press(Message::Open(None)),
+            );
 
         self.core.applet.popup_container(content_list).into()
     }
@@ -199,7 +205,7 @@ impl cosmic::Application for AppModel {
                     cosmic::surface::surface_task(cosmic::surface::action::destroy_popup(p))
                 } else {
                     cosmic::surface::surface_task(cosmic::surface::action::app_popup(
-                        |_| Default::default(),
+                        |_| LiveSettings::default(),
                         |app: &mut AppModel| {
                             let new_id = Id::unique();
                             app.popup.replace(new_id);

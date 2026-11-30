@@ -24,6 +24,11 @@ pub struct AppletMount {
     pub icon: &'static [&'static str],
 }
 
+/// Lists removable and network mounts that should be shown in the applet.
+///
+/// # Errors
+///
+/// Returns an error if the mount table cannot be read.
 pub fn get_all_devices() -> std::io::Result<Vec<AppletMount>> {
     let mut allmounts = vec![];
 
@@ -46,8 +51,7 @@ pub fn get_all_devices() -> std::io::Result<Vec<AppletMount>> {
 
         let label = Path::new(&mountpoint)
             .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_default();
+            .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
 
         allmounts.push(AppletMount {
             mount_type: AppletMountType::USB,
@@ -94,12 +98,11 @@ fn gvfs_mounts() -> Vec<AppletMount> {
 fn gvfs_label(name: &str) -> String {
     let params: HashMap<&str, &str> = name
         .split_once(':')
-        .map(|(_, rest)| {
+        .map_or_else(HashMap::new, |(_, rest)| {
             rest.split(',')
                 .filter_map(|kv| kv.split_once('='))
                 .collect()
-        })
-        .unwrap_or_default();
+        });
     match (
         params.get("share"),
         params.get("server").or(params.get("host")),
@@ -155,6 +158,11 @@ fn drive_icon(disk: &str) -> &'static [&'static str] {
     }
 }
 
+/// Unmounts the given mount point and powers off its disk when applicable.
+///
+/// # Errors
+///
+/// Returns an error if the mount is gone, or if unmounting or powering off fails.
 pub fn unmount(mountpoint: &str) -> Result<(), String> {
     let mount = get_all_devices()
         .map_err(|err| err.to_string())?
