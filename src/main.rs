@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 mod app;
-mod config;
 mod i18n;
+mod monitor;
 
 fn main() -> cosmic::iced::Result {
     // Get the system's preferred languages.
