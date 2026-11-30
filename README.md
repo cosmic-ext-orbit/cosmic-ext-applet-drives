@@ -1,4 +1,4 @@
-# Removable Drives Applet (for the COSMIC™ Desktop)
+# Drives Applet (for the COSMIC™ Desktop)
 
 An applet for the COSMIC™ desktop to manage your drives. It's functional but still early in development.
 
