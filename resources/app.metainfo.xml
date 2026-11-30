@@ -25,7 +25,7 @@
   <summary xml:lang="cs">Applet prostředí COSMIC pro správu připojených disků</summary>
   <summary xml:lang="pl">Aplet dla środowiska COSMIC do zarządzania zamontowanymi dyskami</summary>
   <icon type="remote" width="64" height="64" scale="1">
-    https://github.com/cosmic-utils/cosmic-ext-applet-drives/raw/main/resources/icons/hicolor/scalable/apps/icon.svg
+    https://github.com/cosmic-utils/cosmic-ext-applet-drives/raw/main/resources/icons/hicolor/scalable/apps/logo.svg
   </icon>
   <url type="vcs-browser">https://github.com/cosmic-utils/cosmic-ext-applet-drives</url>
   <description>
