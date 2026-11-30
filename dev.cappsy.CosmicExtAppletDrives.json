@@ -54,10 +54,11 @@
       ],
       "sources": [
         {
-          "type": "dir",
-          "path": "./"
+          "type": "git",
+          "url": "https://github.com/cosmic-utils/cosmic-ext-applet-drives.git",
+          "tag": "v0.2.0"
         },
-        "./flatpak/cargo-sources.json"
+        "./cargo-sources.json"
       ]
     }
   ]
