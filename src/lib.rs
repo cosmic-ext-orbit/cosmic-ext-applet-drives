@@ -96,9 +96,8 @@ fn gvfs_mounts() -> Vec<AppletMount> {
 }
 
 fn gvfs_label(name: &str) -> String {
-    let params: HashMap<&str, &str> = name
-        .split_once(':')
-        .map_or_else(HashMap::new, |(_, rest)| {
+    let params: HashMap<&str, &str> =
+        name.split_once(':').map_or_else(HashMap::new, |(_, rest)| {
             rest.split(',')
                 .filter_map(|kv| kv.split_once('='))
                 .collect()
