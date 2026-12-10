@@ -1,0 +1,3 @@
+no-devices-mounted = Aucun disque amovible
+unmount-failed = Impossible de retirer le disque
+open-file-manager = Ouvrir l’explorateur de fichiers…
