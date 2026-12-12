@@ -56,18 +56,19 @@
     <keyword>COSMIC</keyword>
   </keywords>
   <releases>
-    <release version="0.2.0" date="2026-11-30">
+    <release version="0.2.0" date="2026-12-12">
       <url type="details">
-        https://github.com/cosmic-utils/cosmic-ext-applet-drives/releases/tag/v0.2.0
+        https://github.com/cosmic-utils/cosmic-ext-applet-drives/releases/tag/v0.2.2
       </url>
       <description>
-        <p>0.2.0</p>
+        <p>0.2.2</p>
         <ul>
             <li>Fixing crashing issue due to the applet using an outdated libcosmic</li>
             <li>Added network drive support (SMB/FTP and other GVfs mounts), shown alongside USB drives</li>
             <li>Fixed drive detection, unmounting, and file manager selection when running as a Flatpak</li>
             <li>New layout and design</li>
-            <li>Added Polish translation (thanks, VandaLHJ!)</li>
+            <li>Added Polish translation (dzięki, VandaLHJ!)</li>
+            <li>Added French translation (merci, rdoursenaud!)</li>
         </ul>
       </description>
     </release>
