@@ -2,6 +2,7 @@
 Name=Drives
 Name[cs]=Disky
 Name[pl]=Dyski
+Name[fr]=Disques
 Exec=cosmic-ext-applet-drives
 Terminal=false
 Type=Application
