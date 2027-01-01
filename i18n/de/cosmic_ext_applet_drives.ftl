@@ -1,0 +1,3 @@
+no-devices-mounted = Keine Geräte eingehängt
+unmount-failed = Laufwerk konnte nicht ausgehängt werden
+open-file-manager = Dateimanager öffnen …
