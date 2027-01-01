@@ -29,12 +29,29 @@ flatpak install dev.cappsy.CosmicExtAppletDrives
 
 ## Arch User Repository installation
 
+[![AUR](https://img.shields.io/aur/version/cosmic-ext-applet-drives?label=cosmic-ext-applet-drives&logo=archlinux&color=1793d1)](https://aur.archlinux.org/packages/cosmic-ext-applet-drives)
+[![AUR](https://img.shields.io/aur/version/cosmic-ext-applet-drives-git?label=cosmic-ext-applet-drives-git&logo=archlinux&color=1793d1)](https://aur.archlinux.org/packages/cosmic-ext-applet-drives-git)
+
 The applet can be installed directly from [the AUR](https://aur.archlinux.org/packages/cosmic-ext-applet-drives-git), and this will get you very latest code and not be tied to tagged releases. You will need `base-devel` and `git` if you don't have them already.
 
 ```sh
 sudo pacman -S base-devel git
 git clone https://aur.archlinux.org/cosmic-ext-applet-drives-git.git
 cd cosmic-ext-applet-drives-git && makepkg -si
+```
+
+Tagged releases are available from [cosmic-ext-applet-drives](https://aur.archlinux.org/packages/cosmic-ext-applet-drives):
+
+```sh
+git clone https://aur.archlinux.org/cosmic-ext-applet-drives.git
+cd cosmic-ext-applet-drives && makepkg -si
+```
+
+Or with an AUR helper like `yay` / `paru`:
+
+```sh
+yay -S cosmic-ext-applet-drives
+yay -S cosmic-ext-applet-drives-git
 ```
 
 ## Manual installation
